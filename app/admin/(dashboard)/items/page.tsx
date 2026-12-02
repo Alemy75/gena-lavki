@@ -443,7 +443,7 @@ export default function AdminItemsPage() {
                   <img
                     src={coverUrl(item)}
                     alt=""
-                    className="size-10 rounded object-cover"
+                    className="size-10 rounded bg-muted object-contain"
                   />
                   {imgs.length > 1 ? (
                     <ul className="flex max-w-[140px] flex-wrap gap-1">
@@ -453,7 +453,7 @@ export default function AdminItemsPage() {
                           <img
                             src={im.url}
                             alt=""
-                            className="size-7 rounded object-cover ring-1 ring-border"
+                            className="size-7 rounded bg-muted object-contain ring-1 ring-border"
                           />
                           <button
                             type="button"

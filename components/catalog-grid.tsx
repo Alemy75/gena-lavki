@@ -34,7 +34,7 @@ export function CatalogGrid({ items }: { items: GridItem[] }) {
                   loading={index < EAGER_IMAGE_COUNT ? "eager" : "lazy"}
                   fetchPriority={index === 0 ? "high" : undefined}
                   decoding="async"
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                  className="h-full w-full object-contain transition duration-300 group-hover:scale-[1.03]"
                 />
               </div>
               <div className="flex-1 p-4">
