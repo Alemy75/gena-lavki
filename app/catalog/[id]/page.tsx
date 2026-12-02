@@ -1,3 +1,4 @@
+import { CatalogItemColors } from "@/components/catalog-item-colors";
 import { CatalogItemGallery } from "@/components/catalog-item-gallery";
 import { CatalogPageShell } from "@/components/catalog-page-shell";
 import { CategorySidebar } from "@/components/category-sidebar";
@@ -37,6 +38,7 @@ const getItem = cache((id: number) =>
     include: {
       category: true,
       images: { orderBy: { sortOrder: "asc" } },
+      colors: { orderBy: { sortOrder: "asc" } },
     },
   }),
 );
@@ -210,6 +212,7 @@ export default async function CatalogItemPage({ params }: PageProps) {
 
           <div className="mx-auto w-full max-w-[min(100%,360px)] shrink-0 md:order-2 md:mx-0">
             <CatalogItemGallery urls={galleryUrls} alt={item.name} />
+            <CatalogItemColors urls={item.colors.map((c) => c.url)} />
             <ProductContactButton product={item.name} />
           </div>
         </div>
