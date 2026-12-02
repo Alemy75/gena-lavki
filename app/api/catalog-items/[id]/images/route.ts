@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { catalogItemInclude } from "@/lib/catalog-item-include";
 import { prisma } from "@/lib/prisma";
 import { saveUploadedImageFile, validateImageFile } from "@/lib/save-uploaded-image";
 import { NextResponse } from "next/server";
@@ -9,11 +10,6 @@ function parseId(raw: string): number | null {
   const id = Number.parseInt(raw, 10);
   return Number.isFinite(id) && id > 0 ? id : null;
 }
-
-const imagesInclude = {
-  images: { orderBy: { sortOrder: "asc" as const } },
-  category: true,
-};
 
 export async function POST(request: Request, context: RouteContext) {
   const session = await auth();
@@ -86,7 +82,7 @@ export async function POST(request: Request, context: RouteContext) {
 
     const updated = await prisma.catalogItem.findUnique({
       where: { id: itemId },
-      include: imagesInclude,
+      include: catalogItemInclude,
     });
     return NextResponse.json(updated);
   } catch (error) {

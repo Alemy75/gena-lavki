@@ -29,7 +29,7 @@ export function CatalogItemGallery({ urls, alt }: Props) {
           alt={alt}
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
         />
       </div>
       {list.length > 1 ? (
@@ -46,14 +46,14 @@ export function CatalogItemGallery({ urls, alt }: Props) {
                 aria-selected={i === safeIndex}
                 aria-label={`Фото ${i + 1} из ${list.length}`}
                 onClick={() => setActive(i)}
-                className={`h-full w-full overflow-hidden rounded-md ${
+                className={`h-full w-full overflow-hidden rounded-md bg-muted ${
                   i === safeIndex
                     ? "ring-2 ring-primary ring-offset-2 ring-offset-surface"
                     : "opacity-80 ring-1 ring-border hover:opacity-100"
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" className="h-full w-full object-cover" />
+                <img src={url} alt="" className="h-full w-full object-contain" />
               </button>
             </li>
           ))}

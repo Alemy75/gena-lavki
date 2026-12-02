@@ -1,12 +1,9 @@
 import { auth } from "@/auth";
+import { catalogItemInclude } from "@/lib/catalog-item-include";
+import { deleteUploadedImageIfLocal } from "@/lib/delete-uploaded-image";
 import { prisma } from "@/lib/prisma";
 import { saveUploadedImageFile, validateImageFile } from "@/lib/save-uploaded-image";
 import { NextResponse } from "next/server";
-
-const imagesInclude = {
-  images: { orderBy: { sortOrder: "asc" as const } },
-  category: true,
-};
 
 function collectImageFiles(formData: FormData): File[] {
   const fromImages = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
@@ -37,7 +34,7 @@ export async function GET(request: Request) {
       where:
         categoryIdFilter !== undefined ? { categoryId: categoryIdFilter } : undefined,
       orderBy: { id: "asc" },
-      include: imagesInclude,
+      include: catalogItemInclude,
     });
     return NextResponse.json(items);
   } catch (error) {
@@ -67,6 +64,10 @@ export async function POST(request: Request) {
   const specs = String(formData.get("specs") ?? "").trim();
   const categoryIdRaw = formData.get("categoryId");
   const files = collectImageFiles(formData);
+  // Образцы цветов необязательны
+  const colorFiles = formData
+    .getAll("colors")
+    .filter((f): f is File => f instanceof File && f.size > 0);
 
   let categoryId: number | null = null;
   if (categoryIdRaw !== null && String(categoryIdRaw).trim() !== "") {
@@ -84,6 +85,13 @@ export async function POST(request: Request) {
   if (!name) {
     return NextResponse.json({ error: "Укажите название" }, { status: 400 });
   }
+  // Тот же лимит, что в PATCH: иначе позицию с длинным названием потом не сохранить
+  if (name.length > 200) {
+    return NextResponse.json(
+      { error: "Название слишком длинное (до 200 символов)" },
+      { status: 400 },
+    );
+  }
 
   if (files.length === 0) {
     return NextResponse.json(
@@ -92,7 +100,8 @@ export async function POST(request: Request) {
     );
   }
 
-  for (const file of files) {
+  // Фото и цвета проверяем вместе до сохранения первого файла
+  for (const file of [...files, ...colorFiles]) {
     const err = validateImageFile(file);
     if (err) {
       return NextResponse.json({ error: err }, { status: 400 });
@@ -100,8 +109,12 @@ export async function POST(request: Request) {
   }
 
   let publicPaths: string[];
+  let colorPaths: string[];
   try {
-    publicPaths = await Promise.all(files.map((f) => saveUploadedImageFile(f)));
+    [publicPaths, colorPaths] = await Promise.all([
+      Promise.all(files.map((f) => saveUploadedImageFile(f))),
+      Promise.all(colorFiles.map((f) => saveUploadedImageFile(f))),
+    ]);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Ошибка загрузки файла";
     return NextResponse.json({ error: msg }, { status: 400 });
@@ -120,12 +133,19 @@ export async function POST(request: Request) {
         images: {
           create: publicPaths.map((url, sortOrder) => ({ url, sortOrder })),
         },
+        colors: {
+          create: colorPaths.map((url, sortOrder) => ({ url, sortOrder })),
+        },
       },
-      include: imagesInclude,
+      include: catalogItemInclude,
     });
     return NextResponse.json(item, { status: 201 });
   } catch (error) {
     console.error(error);
+    // Позиция не создалась — уже сохранённые файлы фото и цветов иначе остались бы сиротами
+    await Promise.all(
+      [...publicPaths, ...colorPaths].map((url) => deleteUploadedImageIfLocal(url)),
+    );
     return NextResponse.json(
       { error: "Не удалось сохранить" },
       { status: 500 },

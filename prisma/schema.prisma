@@ -35,8 +35,21 @@ model CatalogItem {
   categoryId  Int?
   category    Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   images      CatalogItemImage[]
+  colors      CatalogItemColor[]
 
   @@map("catalog_item")
+}
+
+/// Образцы цвета/покрытия позиции — фото-квадратики под галереей, только для информации
+model CatalogItemColor {
+  id            Int         @id @default(autoincrement())
+  catalogItemId Int
+  url           String
+  sortOrder     Int         @default(0)
+  catalogItem   CatalogItem @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+
+  @@index([catalogItemId])
+  @@map("catalog_item_color")
 }
 
 model CatalogItemImage {
