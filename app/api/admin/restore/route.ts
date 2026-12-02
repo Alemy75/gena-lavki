@@ -83,7 +83,11 @@ export async function POST(request: Request) {
       return fail("bundle", "Архив бэкапа повреждён: db.sql.gz или uploads.tgz не читается", 400);
     }
 
-    // 3) БД: дамп с --clean --if-exists, одной транзакцией
+    // 3) БД: одной транзакцией сносим схему и заливаем дамп. Без сноса старый
+    //    бэкап не ляжет на новую схему: таблицы, появившиеся после бэкапа, дамп
+    //    с --clean не дропает, а их внешние ключи не дают дропнуть старые таблицы
+    //    (так ломалось восстановление после миграции catalog_item_color).
+    //    То же делает scripts/restore.sh.
     let conn: ReturnType<typeof pgConn>;
     try {
       conn = pgConn();
@@ -98,6 +102,9 @@ export async function POST(request: Request) {
         [
           "-h", host, "-p", port, "-U", user, "-d", db,
           "-w", "-v", "ON_ERROR_STOP=1", "--single-transaction", "--quiet",
+          "-c", "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;",
+          // при -c psql не читает stdin сам — дамп подаём явно через -f -
+          "-f", "-",
         ],
         { env, stdin: createReadStream(dbSql) },
       );

@@ -77,8 +77,10 @@ export default function AdminItemsPage() {
     void loadItems();
   }, [loadCategories, loadItems]);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // currentTarget обнуляется после await — запоминаем форму сразу
+    const form = e.currentTarget;
     setMessage(null);
     if (files.length === 0) {
       setMessage({ type: "err", text: "Выберите хотя бы одно изображение" });
@@ -114,6 +116,9 @@ export default function AdminItemsPage() {
       setItemCategoryId("");
       setFiles([]);
       setColorFiles([]);
+      // Файловые инпуты неконтролируемые: без reset они продолжают показывать
+      // выбранные файлы, и следующая позиция молча создаётся без цветов
+      form.reset();
       setMessage({ type: "ok", text: "Позиция добавлена" });
       await loadItems();
     } catch (e) {
