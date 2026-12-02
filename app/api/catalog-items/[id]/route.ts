@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { catalogItemInclude } from "@/lib/catalog-item-include";
 import { deleteUploadedImageIfLocal } from "@/lib/delete-uploaded-image";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
@@ -106,10 +107,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const item = await prisma.catalogItem.update({
       where: { id: itemId },
       data,
-      include: {
-        category: true,
-        images: { orderBy: { sortOrder: "asc" } },
-      },
+      include: catalogItemInclude,
     });
     return NextResponse.json(item);
   } catch (error) {
@@ -131,7 +129,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
   const item = await prisma.catalogItem.findUnique({
     where: { id: itemId },
-    include: { images: true },
+    include: { images: true, colors: true },
   });
   if (!item) {
     return NextResponse.json({ error: "Не найдено" }, { status: 404 });
@@ -141,9 +139,12 @@ export async function DELETE(_request: Request, context: RouteContext) {
   for (const img of item.images) {
     await deleteUploadedImageIfLocal(img.url);
   }
+  for (const color of item.colors) {
+    await deleteUploadedImageIfLocal(color.url);
+  }
   await deleteUploadedImageIfLocal(item.image);
 
-  // Строки catalog_item_image удалятся каскадом (onDelete: Cascade)
+  // Строки catalog_item_image и catalog_item_color удалятся каскадом (onDelete: Cascade)
   await prisma.catalogItem.delete({ where: { id: itemId } });
 
   return NextResponse.json({ ok: true });

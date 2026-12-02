@@ -1,14 +1,10 @@
 import { auth } from "@/auth";
+import { catalogItemInclude } from "@/lib/catalog-item-include";
 import { deleteUploadedImageIfLocal } from "@/lib/delete-uploaded-image";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
 type RouteContext = { params: Promise<{ id: string; imageId: string }> };
-
-const imagesInclude = {
-  images: { orderBy: { sortOrder: "asc" as const } },
-  category: true,
-};
 
 export async function DELETE(_request: Request, context: RouteContext) {
   const session = await auth();
@@ -57,7 +53,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
   const item = await prisma.catalogItem.findUnique({
     where: { id: itemId },
-    include: imagesInclude,
+    include: catalogItemInclude,
   });
 
   return NextResponse.json(item);

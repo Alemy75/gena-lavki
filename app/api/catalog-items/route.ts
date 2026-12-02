@@ -1,12 +1,8 @@
 import { auth } from "@/auth";
+import { catalogItemInclude } from "@/lib/catalog-item-include";
 import { prisma } from "@/lib/prisma";
 import { saveUploadedImageFile, validateImageFile } from "@/lib/save-uploaded-image";
 import { NextResponse } from "next/server";
-
-const imagesInclude = {
-  images: { orderBy: { sortOrder: "asc" as const } },
-  category: true,
-};
 
 function collectImageFiles(formData: FormData): File[] {
   const fromImages = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
@@ -37,7 +33,7 @@ export async function GET(request: Request) {
       where:
         categoryIdFilter !== undefined ? { categoryId: categoryIdFilter } : undefined,
       orderBy: { id: "asc" },
-      include: imagesInclude,
+      include: catalogItemInclude,
     });
     return NextResponse.json(items);
   } catch (error) {
@@ -67,6 +63,10 @@ export async function POST(request: Request) {
   const specs = String(formData.get("specs") ?? "").trim();
   const categoryIdRaw = formData.get("categoryId");
   const files = collectImageFiles(formData);
+  // Образцы цветов необязательны
+  const colorFiles = formData
+    .getAll("colors")
+    .filter((f): f is File => f instanceof File && f.size > 0);
 
   let categoryId: number | null = null;
   if (categoryIdRaw !== null && String(categoryIdRaw).trim() !== "") {
@@ -92,7 +92,8 @@ export async function POST(request: Request) {
     );
   }
 
-  for (const file of files) {
+  // Фото и цвета проверяем вместе до сохранения первого файла
+  for (const file of [...files, ...colorFiles]) {
     const err = validateImageFile(file);
     if (err) {
       return NextResponse.json({ error: err }, { status: 400 });
@@ -100,8 +101,12 @@ export async function POST(request: Request) {
   }
 
   let publicPaths: string[];
+  let colorPaths: string[];
   try {
-    publicPaths = await Promise.all(files.map((f) => saveUploadedImageFile(f)));
+    [publicPaths, colorPaths] = await Promise.all([
+      Promise.all(files.map((f) => saveUploadedImageFile(f))),
+      Promise.all(colorFiles.map((f) => saveUploadedImageFile(f))),
+    ]);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Ошибка загрузки файла";
     return NextResponse.json({ error: msg }, { status: 400 });
@@ -120,8 +125,11 @@ export async function POST(request: Request) {
         images: {
           create: publicPaths.map((url, sortOrder) => ({ url, sortOrder })),
         },
+        colors: {
+          create: colorPaths.map((url, sortOrder) => ({ url, sortOrder })),
+        },
       },
-      include: imagesInclude,
+      include: catalogItemInclude,
     });
     return NextResponse.json(item, { status: 201 });
   } catch (error) {
