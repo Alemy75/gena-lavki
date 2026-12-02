@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { catalogItemInclude } from "@/lib/catalog-item-include";
+import { deleteUploadedImageIfLocal } from "@/lib/delete-uploaded-image";
 import { prisma } from "@/lib/prisma";
 import { saveUploadedImageFile, validateImageFile } from "@/lib/save-uploaded-image";
 import { NextResponse } from "next/server";
@@ -84,6 +85,13 @@ export async function POST(request: Request) {
   if (!name) {
     return NextResponse.json({ error: "Укажите название" }, { status: 400 });
   }
+  // Тот же лимит, что в PATCH: иначе позицию с длинным названием потом не сохранить
+  if (name.length > 200) {
+    return NextResponse.json(
+      { error: "Название слишком длинное (до 200 символов)" },
+      { status: 400 },
+    );
+  }
 
   if (files.length === 0) {
     return NextResponse.json(
@@ -134,6 +142,10 @@ export async function POST(request: Request) {
     return NextResponse.json(item, { status: 201 });
   } catch (error) {
     console.error(error);
+    // Позиция не создалась — уже сохранённые файлы фото и цветов иначе остались бы сиротами
+    await Promise.all(
+      [...publicPaths, ...colorPaths].map((url) => deleteUploadedImageIfLocal(url)),
+    );
     return NextResponse.json(
       { error: "Не удалось сохранить" },
       { status: 500 },

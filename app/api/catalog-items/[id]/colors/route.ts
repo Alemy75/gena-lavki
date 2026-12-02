@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { catalogItemInclude } from "@/lib/catalog-item-include";
+import { deleteUploadedImageIfLocal } from "@/lib/delete-uploaded-image";
 import { prisma } from "@/lib/prisma";
 import { saveUploadedImageFile, validateImageFile } from "@/lib/save-uploaded-image";
 import { NextResponse } from "next/server";
@@ -58,13 +59,12 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 
-  const agg = await prisma.catalogItemColor.aggregate({
-    where: { catalogItemId: itemId },
-    _max: { sortOrder: true },
-  });
-  const sortBase = (agg._max.sortOrder ?? -1) + 1;
-
   try {
+    const agg = await prisma.catalogItemColor.aggregate({
+      where: { catalogItemId: itemId },
+      _max: { sortOrder: true },
+    });
+    const sortBase = (agg._max.sortOrder ?? -1) + 1;
     await prisma.$transaction(
       urls.map((url, i) =>
         prisma.catalogItemColor.create({
@@ -79,6 +79,8 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json(updated);
   } catch (error) {
     console.error(error);
+    // Строки не записались — уже сохранённые файлы иначе остались бы сиротами
+    await Promise.all(urls.map((url) => deleteUploadedImageIfLocal(url)));
     return NextResponse.json({ error: "Не удалось сохранить" }, { status: 500 });
   }
 }

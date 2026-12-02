@@ -260,13 +260,17 @@ export default function AdminItemsPage() {
   async function saveItemContent(itemId: number) {
     setMessage(null);
     setSavingDesc(true);
+    // Название шлём, только если его поменяли: у старых позиций оно может быть
+    // длиннее нынешнего лимита, и тогда не сохранилось бы даже описание
+    const original = items.find((i) => i.id === itemId)?.name;
+    const nameChanged = editingName.trim() !== original;
     try {
       const res = await fetch(`/api/catalog-items/${itemId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          name: editingName,
+          ...(nameChanged ? { name: editingName } : {}),
           description: editingDesc,
           specs: editingSpecs,
         }),
@@ -488,7 +492,7 @@ export default function AdminItemsPage() {
                   <p className="mt-1 text-xs text-muted-foreground">Цвета</p>
                   {item.colors && item.colors.length > 0 ? (
                     <ul className="flex max-w-[140px] flex-wrap gap-1">
-                      {item.colors.map((c) => (
+                      {item.colors.map((c, i) => (
                         <li key={c.id} className="relative">
                           {/* eslint-disable-next-line @next/next/no-img-element -- native img per project preference */}
                           <img
@@ -499,6 +503,7 @@ export default function AdminItemsPage() {
                           <button
                             type="button"
                             title="Удалить цвет"
+                            aria-label={`Удалить цвет ${i + 1}`}
                             onClick={() => void deleteItemColor(item.id, c.id)}
                             className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-danger text-[10px] font-bold leading-none text-primary-foreground dark:shadow"
                           >

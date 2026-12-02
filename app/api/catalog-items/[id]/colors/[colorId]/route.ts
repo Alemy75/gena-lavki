@@ -27,8 +27,15 @@ export async function DELETE(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Не найдено" }, { status: 404 });
   }
 
+  // Сначала строка, потом файл. deleteMany не бросает, если строку уже удалил
+  // параллельный запрос (двойной клик по ×) — тогда отвечаем 404, а не 500.
+  const { count } = await prisma.catalogItemColor.deleteMany({
+    where: { id: colorId, catalogItemId: itemId },
+  });
+  if (count === 0) {
+    return NextResponse.json({ error: "Не найдено" }, { status: 404 });
+  }
   await deleteUploadedImageIfLocal(row.url);
-  await prisma.catalogItemColor.delete({ where: { id: colorId } });
 
   const item = await prisma.catalogItem.findUnique({
     where: { id: itemId },
