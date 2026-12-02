@@ -24,6 +24,7 @@ export default function AdminItemsPage() {
   const [specs, setSpecs] = useState("");
   const [itemCategoryId, setItemCategoryId] = useState<string>("");
   const [files, setFiles] = useState<File[]>([]);
+  const [colorFiles, setColorFiles] = useState<File[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -92,6 +93,9 @@ export default function AdminItemsPage() {
       for (const f of files) {
         formData.append("images", f);
       }
+      for (const f of colorFiles) {
+        formData.append("colors", f);
+      }
       if (itemCategoryId !== "") {
         formData.append("categoryId", itemCategoryId);
       }
@@ -109,6 +113,7 @@ export default function AdminItemsPage() {
       setSpecs("");
       setItemCategoryId("");
       setFiles([]);
+      setColorFiles([]);
       setMessage({ type: "ok", text: "Позиция добавлена" });
       await loadItems();
     } catch (e) {
@@ -165,6 +170,54 @@ export default function AdminItemsPage() {
       setMessage({
         type: "err",
         text: e instanceof Error ? e.message : "Не удалось удалить фото",
+      });
+    }
+  }
+
+  async function addColorsToItem(itemId: number, fileList: FileList | null) {
+    if (!fileList?.length) {
+      return;
+    }
+    setMessage(null);
+    try {
+      const formData = new FormData();
+      for (const f of Array.from(fileList)) {
+        formData.append("colors", f);
+      }
+      const res = await fetch(`/api/catalog-items/${itemId}/colors`, {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error ?? res.statusText);
+      }
+      await loadItems();
+    } catch (e) {
+      setMessage({
+        type: "err",
+        text: e instanceof Error ? e.message : "Не удалось добавить цвет",
+      });
+    }
+  }
+
+  async function deleteItemColor(itemId: number, colorId: number) {
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/catalog-items/${itemId}/colors/${colorId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error ?? res.statusText);
+      }
+      await loadItems();
+    } catch (e) {
+      setMessage({
+        type: "err",
+        text: e instanceof Error ? e.message : "Не удалось удалить цвет",
       });
     }
   }
@@ -330,6 +383,21 @@ export default function AdminItemsPage() {
             className="w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-muted-strong file:px-3 file:py-1.5"
           />
         </div>
+        <div>
+          <label htmlFor="item-colors" className="mb-1 block text-sm font-medium">
+            Цвета (необязательно)
+          </label>
+          <input
+            id="item-colors"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            onChange={(e) =>
+              setColorFiles(e.target.files ? Array.from(e.target.files) : [])
+            }
+            className="w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-muted-strong file:px-3 file:py-1.5"
+          />
+        </div>
         {message ? (
           <p
             className={
@@ -408,6 +476,42 @@ export default function AdminItemsPage() {
                       className="sr-only"
                       onChange={(e) => {
                         void addPhotosToItem(item.id, e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <p className="mt-1 text-xs text-muted-foreground">Цвета</p>
+                  {item.colors && item.colors.length > 0 ? (
+                    <ul className="flex max-w-[140px] flex-wrap gap-1">
+                      {item.colors.map((c) => (
+                        <li key={c.id} className="relative">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- native img per project preference */}
+                          <img
+                            src={c.url}
+                            alt=""
+                            className="size-7 rounded object-cover ring-1 ring-border"
+                          />
+                          <button
+                            type="button"
+                            title="Удалить цвет"
+                            onClick={() => void deleteItemColor(item.id, c.id)}
+                            className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-danger text-[10px] font-bold leading-none text-primary-foreground dark:shadow"
+                          >
+                            ×
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <label className="inline-flex w-fit cursor-pointer items-center rounded-lg border border-input-border px-2 py-1 text-xs font-medium text-foreground-soft hover:bg-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring">
+                    + цвет
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      multiple
+                      className="sr-only"
+                      onChange={(e) => {
+                        void addColorsToItem(item.id, e.target.files);
                         e.target.value = "";
                       }}
                     />

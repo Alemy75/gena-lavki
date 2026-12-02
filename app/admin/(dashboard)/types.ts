@@ -11,6 +11,13 @@ export type CatalogItemImage = {
   sortOrder: number;
 };
 
+export type CatalogItemColor = {
+  id: number;
+  catalogItemId: number;
+  url: string;
+  sortOrder: number;
+};
+
 export type CatalogItem = {
   id: number;
   name: string;
@@ -21,6 +28,7 @@ export type CatalogItem = {
   categoryId: number | null;
   category: { id: number; name: string } | null;
   images?: CatalogItemImage[];
+  colors?: CatalogItemColor[];
 };
 
 export type SocialLink = {
