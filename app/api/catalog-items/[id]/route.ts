@@ -32,7 +32,30 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Ожидается объект" }, { status: 400 });
   }
 
-  const data: { categoryId?: number | null; description?: string; specs?: string } = {};
+  const data: {
+    name?: string;
+    categoryId?: number | null;
+    description?: string;
+    specs?: string;
+  } = {};
+
+  if ("name" in body) {
+    const raw = (body as { name: unknown }).name;
+    if (typeof raw !== "string") {
+      return NextResponse.json({ error: "Некорректное название" }, { status: 400 });
+    }
+    const name = raw.trim();
+    if (!name) {
+      return NextResponse.json({ error: "Укажите название" }, { status: 400 });
+    }
+    if (name.length > 200) {
+      return NextResponse.json(
+        { error: "Название слишком длинное (до 200 символов)" },
+        { status: 400 },
+      );
+    }
+    data.name = name;
+  }
 
   if ("categoryId" in body) {
     const raw = (body as { categoryId: unknown }).categoryId;

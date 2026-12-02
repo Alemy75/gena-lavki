@@ -28,6 +28,7 @@ export default function AdminItemsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingName, setEditingName] = useState("");
   const [editingDesc, setEditingDesc] = useState("");
   const [editingSpecs, setEditingSpecs] = useState("");
   const [savingDesc, setSavingDesc] = useState(false);
@@ -184,6 +185,7 @@ export default function AdminItemsPage() {
       }
       if (editingId === itemId) {
         setEditingId(null);
+        setEditingName("");
         setEditingDesc("");
         setEditingSpecs("");
       }
@@ -205,13 +207,18 @@ export default function AdminItemsPage() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ description: editingDesc, specs: editingSpecs }),
+        body: JSON.stringify({
+          name: editingName,
+          description: editingDesc,
+          specs: editingSpecs,
+        }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
         throw new Error(data.error ?? res.statusText);
       }
       setEditingId(null);
+      setEditingName("");
       setEditingDesc("");
       setEditingSpecs("");
       setMessage({ type: "ok", text: "Сохранено" });
@@ -417,12 +424,13 @@ export default function AdminItemsPage() {
                     type="button"
                     onClick={() => {
                       setEditingId(editingId === item.id ? null : item.id);
+                      setEditingName(item.name);
                       setEditingDesc(item.description);
                       setEditingSpecs(item.specs ?? "");
                     }}
                     className="mt-1.5 rounded-lg border border-input-border px-2 py-1 text-xs font-medium text-foreground-soft hover:bg-muted"
                   >
-                    {editingId === item.id ? "Свернуть" : "Редактировать описание и характеристики"}
+                    {editingId === item.id ? "Свернуть" : "Редактировать"}
                   </button>
                 </span>
                 <div className="flex shrink-0 items-center gap-2 sm:w-56 sm:self-center">
@@ -457,6 +465,22 @@ export default function AdminItemsPage() {
                 {editingId === item.id ? (
                   <div className="space-y-3">
                     <div>
+                      <label
+                        htmlFor={`edit-name-${item.id}`}
+                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                      >
+                        Название
+                      </label>
+                      <input
+                        id={`edit-name-${item.id}`}
+                        type="text"
+                        value={editingName}
+                        onChange={(e) => setEditingName(e.target.value)}
+                        maxLength={200}
+                        className="w-full rounded-lg border border-input-border bg-input px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
                       <p className="mb-1 text-xs font-medium text-muted-foreground">Описание</p>
                       <MarkdownEditor
                         value={editingDesc}
@@ -475,7 +499,7 @@ export default function AdminItemsPage() {
                     <div className="flex gap-2">
                       <button
                         type="button"
-                        disabled={savingDesc}
+                        disabled={savingDesc || editingName.trim() === ""}
                         onClick={() => void saveItemContent(item.id)}
                         className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50"
                       >
@@ -485,6 +509,7 @@ export default function AdminItemsPage() {
                         type="button"
                         onClick={() => {
                           setEditingId(null);
+                          setEditingName("");
                           setEditingDesc("");
                           setEditingSpecs("");
                         }}
