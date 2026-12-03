@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { METRIKA_GOALS, reachGoal } from "@/lib/metrika";
 
 const inputClass =
   "w-full rounded-lg border border-input-border bg-input px-3 py-2 text-sm";
@@ -47,6 +48,7 @@ export function ContactModalProvider({ children }: { children: React.ReactNode }
     setSuccessHint(null);
     setProduct(opts?.product?.trim() || null);
     dialogRef.current?.showModal();
+    reachGoal(METRIKA_GOALS.contactOpen);
   }, []);
 
   const close = useCallback(() => {
@@ -97,6 +99,8 @@ export function ContactModalProvider({ children }: { children: React.ReactNode }
         setSuccessHint(null);
       }
       setSuccess(true);
+      // Только после ответа ok — ошибки сервера и сети в цель не попадают
+      reachGoal(METRIKA_GOALS.leadSent, product ? { product } : undefined);
       setName("");
       setEmail("");
       setPhone("");
