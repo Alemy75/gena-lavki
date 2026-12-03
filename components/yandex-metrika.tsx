@@ -11,6 +11,11 @@ import Script from "next/script";
  * из сниппета Метрики не переносим: на сайте нет ни dataLayer, ни событий
  * электронной торговли, включать приёмник данных, который никто не наполняет,
  * незачем. `referrer` и `url` тоже опущены — счётчик берёт их сам.
+ *
+ * Номер счётчика обязательно передаётся и в адресе скрипта (`tag.js?id=…`),
+ * как в актуальном сниппете Метрики: голый `tag.js` загружается, но очередь
+ * `ym(…, "init")` не разбирает — счётчик не стартует и визиты не уходят
+ * (так и было на проде до этой правки).
  */
 export function YandexMetrika() {
   const id = process.env.YANDEX_METRIKA_ID?.trim() ?? "";
@@ -23,7 +28,7 @@ export function YandexMetrika() {
       <Script id="yandex-metrika" strategy="afterInteractive">
         {`(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
 m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
-(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+(window, document, "script", "https://mc.yandex.ru/metrika/tag.js?id=${id}", "ym");
 ym(${id}, "init", {ssr:true, webvisor:true, clickmap:true, trackLinks:true, accurateTrackBounce:true});`}
       </Script>
       <noscript>
